@@ -1,8 +1,8 @@
 //! Deciding which resolved artifacts are already on disk and still intact.
 //!
 //! A jar in the cache is only reusable if it still hashes to what the lockfile
-//! recorded. Reject a mismatch for this project, but leave the shared file
-//! in place until a successful download can replace it atomically.
+//! recorded; a mismatch means the file was corrupted or tampered with, so it
+//! is deleted and re-downloaded rather than trusted.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -47,7 +47,7 @@ pub(super) struct Verified<'a> {
     pub(super) checksums: HashMap<String, String>,
     /// How many were reusable, which the summary line reports.
     pub(super) up_to_date: u32,
-    /// Artifacts whose cached file cannot be reused by this project.
+    /// Artifacts whose cached jar was deleted and must be fetched again.
     pub(super) corrupted: Vec<&'a ResolvedArtifact>,
 }
 
@@ -78,7 +78,7 @@ impl<'a> Survey<'a> {
             corrupted: Vec::new(),
         };
 
-        for ((artifact, _), hash) in self.cached.into_iter().zip(hashes) {
+        for ((artifact, jar), hash) in self.cached.into_iter().zip(hashes) {
             let key = coord_key(artifact);
             if is_intact(locked.get(&key), &hash) {
                 verified.up_to_date += 1;
@@ -88,7 +88,8 @@ impl<'a> Survey<'a> {
                 continue;
             }
 
-            tracing::warn!("Cached JAR for {key} has a checksum mismatch -- cannot reuse it");
+            tracing::warn!("Cached JAR for {key} has a checksum mismatch -- re-downloading");
+            let _ = std::fs::remove_file(&jar);
             verified.corrupted.push(artifact);
         }
 

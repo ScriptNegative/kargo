@@ -162,7 +162,7 @@ struct Tools {
 }
 
 // Both answers come out of one survey, which is why they are returned together:
-// the jars it rejected are also jars to download, and the checksums it
+// the corrupted jars it deleted are also jars to download, and the checksums it
 // kept are what the lockfile records for the rest.
 fn selected<'a>(
     result: &'a ResolutionResult,
