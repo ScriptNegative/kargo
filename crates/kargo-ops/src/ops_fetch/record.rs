@@ -26,7 +26,7 @@ pub(super) fn fetched(
     downloaded: HashMap<String, fetching::Fetched>,
 ) -> Vec<ResolvedPackageInfo> {
     let mut sources = previous_sources(existing);
-    let mut checksums = previous(existing, |pkg| pkg.checksum.clone());
+    let mut checksums = previous_checksums(existing);
     checksums.extend(verified);
 
     for (key, fetched) in downloaded {
@@ -74,6 +74,11 @@ pub fn resolution_to_lockfile_packages(
 /// provenance on every build after the first.
 pub(crate) fn previous_sources(existing: Option<&Lockfile>) -> HashMap<String, String> {
     previous(existing, |pkg| pkg.source.clone())
+}
+
+/// The checksums recorded by the previous lockfile.
+pub(crate) fn previous_checksums(existing: Option<&Lockfile>) -> HashMap<String, String> {
+    previous(existing, |pkg| pkg.checksum.clone())
 }
 
 // The key carries the version, so a package resolved at a new version finds

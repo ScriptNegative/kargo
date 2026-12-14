@@ -23,8 +23,8 @@ use kargo_maven::download;
 use kargo_resolver::resolver::{self, ResolutionResult};
 use kargo_util::ui;
 
-pub(crate) use record::previous_sources;
 pub use record::resolution_to_lockfile_packages;
+pub(crate) use record::{previous_checksums, previous_sources};
 pub use verify::verify_checksums;
 
 /// The scope a dev-dependency resolves in, and the one `--skip-dev` leaves
