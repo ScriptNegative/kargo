@@ -162,7 +162,7 @@ struct Tools {
 }
 
 // Both answers come out of one survey, which is why they are returned together:
-// the corrupted jars it deleted are also jars to download, and the checksums it
+// the jars it rejected are also jars to download, and the checksums it
 // kept are what the lockfile records for the rest.
 fn selected<'a>(
     result: &'a ResolutionResult,
@@ -172,7 +172,7 @@ fn selected<'a>(
 ) -> (Vec<&'a resolver::ResolvedArtifact>, cached::Verified<'a>) {
     let survey = cached::survey(result, cache);
     let mut to_download = survey.missing.clone();
-    let verified = survey.verify(&cached::locked_checksums(existing));
+    let verified = survey.verify(&previous_checksums(result, existing));
     to_download.extend(verified.corrupted.iter().copied());
     to_download.retain(|artifact| scope.wants(&artifact.scope));
     (to_download, verified)

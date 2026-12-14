@@ -114,7 +114,9 @@ async fn fetch_one(
 
     // Said here rather than at the download, because this is the layer that
     // knows which coordinate is missing and which cache it is missing from.
-    if kargo_util::net::offline() && !cache.has_artifact(group, name, version) {
+    // The survey already rejected any cached copy. A mismatched file may
+    // still be on disk, but it never permits a download in offline mode.
+    if kargo_util::net::offline() {
         // Every directory, not just the store: since the cache became
         // machine-wide a lookup consults the shared store *and* the project's
         // own `.kargo/dependencies`, and naming one of two would send the

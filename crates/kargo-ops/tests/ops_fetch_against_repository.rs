@@ -435,6 +435,31 @@ async fn dev_only_downloads_the_dev_half_and_locks_both() {
     );
 }
 
+#[tokio::test]
+async fn skipping_a_mismatched_dev_jar_leaves_the_shared_copy_in_place() {
+    store();
+    let server = MockServer::start().await;
+    serve_prod_and_dev(&server, "shared-copy").await;
+    let tmp = tempfile::tempdir().expect("a temp dir is available");
+    prod_and_dev(tmp.path(), &server.uri(), "shared-copy");
+    fetch(tmp.path(), &all()).await.expect("the first fetch");
+
+    let jar = cached_jar("com.example", "shared-copy-dev", "1.0.0");
+    let other = b"another repository's copy";
+    std::fs::write(&jar, other).expect("another project populated the store");
+    let before = std::fs::read(tmp.path().join("Kargo.lock")).expect("the original lockfile");
+
+    fetch(tmp.path(), &narrowed(Scope::SkipDev))
+        .await
+        .expect("the narrowed fetch");
+
+    assert_eq!(std::fs::read(&jar).expect("the other project's file"), other);
+    assert_eq!(
+        std::fs::read(tmp.path().join("Kargo.lock")).expect("the new lockfile"),
+        before
+    );
+}
+
 /// The invariant that makes the two flags safe to reach for: run a full fetch,
 /// drop the dev jar from the cache, re-fetch with `--skip-dev`, and the
 /// lockfile is the same bytes. The graph is resolved whole either way, so what

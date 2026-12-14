@@ -89,9 +89,9 @@ pub async fn lock(project_root: &Path, verbose: bool) -> miette::Result<()> {
     }
 
     let existing = crate::load_lockfile(project_root);
-    let mut checksums = previous_checksums(existing.as_ref());
+    let mut checksums = previous_checksums(&result, existing.as_ref());
     checksums.extend(cached_checksums(&result, &cache));
-    let sources = previous_sources(existing.as_ref());
+    let sources = previous_sources(&result, existing.as_ref());
     let mut lock_packages = resolution_to_lockfile_packages(&result, &checksums, &sources);
 
     // The tool jars are the project's too, and a `lock` that left them out
